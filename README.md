@@ -1,9 +1,43 @@
+<div align="center">
+
 # windows-sandbox
+
+**A disposable, locked-down Windows 11 on your Linux desktop.**
+
+Run Windows-only or untrusted programs in a KVM virtual machine that cannot see
+your files, your local network or your devices, and drive it from one command,
+a control panel, or an AI agent.
+
+[![License: PolyForm NC / Small Business](https://img.shields.io/badge/license-PolyForm%20NC%20%2F%20Small%20Business-4b7bec)](LICENSE.md)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab)
+![Host: Ubuntu + KVM](https://img.shields.io/badge/host-Ubuntu%20%2B%20KVM-e95420)
+![Guest: Windows 11 LTSC](https://img.shields.io/badge/guest-Windows%2011%20LTSC-0078d4)
+![MCP server](https://img.shields.io/badge/MCP-21%20tools-8a2be2)
+
+[Website](https://saamthesoldier.github.io/windows-sandbox/) ·
+[فارسی](README.fa.md) ·
+[Quick start](#quick-start) ·
+[Security model](#security-model) ·
+[License](#license)
+
+</div>
+
+## What it is
 
 windows-sandbox brings up an isolated Windows 11 virtual machine (VM) on an
 Ubuntu host with libvirt and KVM, and gives you one command, `winvm`, to run it.
 Use it to open Windows-only programs, or programs you do not trust, without
 giving them your files, your local network, or your devices.
+
+| | |
+| --- | --- |
+| 🔒 **Offline by default** | The guest starts with no Internet. `winvm net online` opens the public Internet only; private networks, the host, Tailscale and cloud metadata stay blocked in both modes. |
+| 🧱 **Nothing shared** | No shared folders, no USB or drive redirection, and the RDP clipboard stays off until you turn it on. Files go in and out through one upload and one download folder. |
+| ⏪ **Recovery points** | Snapshot the disk, UEFI variables and domain XML, and roll back after testing something risky. Full compressed backups too. |
+| ⚡ **Fast desktop** | The VM has no GPU, so `winvm rdp` opens FreeRDP with the GFX progressive codec instead of SPICE bitmaps. The desktop resizes with the window. |
+| 🎛️ **Three front ends** | The `winvm` command line, the `winvm-gui` GTK 4 control panel (English and Persian), and the `winvm-mcp` server for AI agents. |
+| 🤖 **Agent ready** | The MCP server's `vm_*` and `windows_*` tools let an agent start the VM, click, type, read UI trees and take screenshots. Risky actions need `confirm=true`, and guest output comes back marked as untrusted. |
+| 📦 **Repeatable build** | Unattended Windows Setup, installers downloaded from their vendors and checked by SHA-256 (and Authenticode where the vendor signs), and idempotent provisioning stages. |
 
 The toolkit contains:
 
@@ -14,7 +48,26 @@ The toolkit contains:
 - The `winvm` command line, the `winvm-gui` control panel (GTK 4), and the
   `winvm-mcp` Model Context Protocol (MCP) server for AI agents.
 
-License: to be decided.
+```mermaid
+flowchart LR
+    subgraph host["Ubuntu host"]
+        cli["winvm CLI"]
+        gui["winvm-gui"]
+        mcp["winvm-mcp<br/>(AI agents)"]
+        lv["libvirt / QEMU-KVM"]
+        cli & gui & mcp --> lv
+    end
+    subgraph net["wsb-net + nwfilter"]
+        fw["offline: DHCP, SSH, RDP from host<br/>online: + public Internet<br/>always blocked: LAN, host, CGNAT, link-local"]
+    end
+    subgraph guest["Windows 11 guest"]
+        agent["QEMU guest agent"]
+        ssh["OpenSSH + RDP"]
+        worker["GUI worker"]
+    end
+    lv -- "guest agent channel" --> agent
+    host -- "SSH / RDP (host-initiated only)" --> fw --> ssh
+```
 
 ## Requirements
 
@@ -362,3 +415,25 @@ The tests under `tests/` run against a live VM and change its state:
 - `create_vm.py` looks only for the English (United States) Windows 11
   Enterprise LTSC 2024 evaluation image.
 - The storage pool and the media swap after Windows Setup are manual steps.
+
+## License
+
+windows-sandbox is source-available under your choice of the
+[PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md) or the
+[PolyForm Small Business 1.0.0](LICENSES/PolyForm-Small-Business-1.0.0.md)
+license. In short:
+
+- **Free** for individuals, for study, research and hobby use, and for
+  charities, schools, universities and public bodies of any size.
+- **Free** for companies with fewer than 100 people and less than USD 1,000,000
+  (2019, inflation-adjusted) revenue in the prior tax year.
+- **Commercial license required** for any other company that uses it for the
+  company's benefit. Email
+  [soldier.mh.2001@gmail.com](mailto:soldier.mh.2001@gmail.com); see
+  [COMMERCIAL.md](COMMERCIAL.md).
+
+The license texts are the binding terms; [LICENSE.md](LICENSE.md) has the
+summary and the required notice.
+
+Bug reports and ideas are welcome in
+[GitHub issues](https://github.com/saamTheSoldier/windows-sandbox/issues).
