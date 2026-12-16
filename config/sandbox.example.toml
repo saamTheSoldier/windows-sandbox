@@ -1,0 +1,69 @@
+# windows-sandbox configuration. Copy this file to config/sandbox.toml and edit it:
+#   cp config/sandbox.example.toml config/sandbox.toml
+# config/sandbox.toml is personal and is not tracked by git.
+# No secrets in this file: passwords live in the GNOME keyring (secret-tool),
+# the SSH key in ~/.ssh with mode 0600.
+
+[vm]
+name = "windows-sandbox"
+uri = "qemu:///system"
+pool = "windows-sandbox"
+pool_path = "/var/lib/libvirt/images/windows-sandbox"
+disk_gib = 80
+memory_mib = 4096
+max_memory_mib = 6144
+vcpus = 4
+mac = "52:54:00:57:53:42"
+# Refuse to start when host MemAvailable would drop below this after the VM's RAM.
+min_host_available_mib_after_start = 2048
+
+[network]
+name = "wsb-net"
+bridge = "virbr-wsb"
+gateway = "192.168.249.1"
+netmask = "255.255.255.0"
+guest_ip = "192.168.249.10"
+dns_forwarders = ["1.1.1.1", "9.9.9.9"]
+# Extra destinations the guest may never reach, on top of the RFC 1918, CGNAT,
+# link-local, loopback, multicast and reserved ranges built into the filter.
+# Add public addresses of private or corporate services here, for example
+# extra_blocked_cidrs = ["203.0.113.7/32"]. Re-run provisioning/host/setup_network.py
+# after a change.
+extra_blocked_cidrs = []
+# Host ephemeral port range: the guest may only answer host-initiated SSH and RDP.
+host_ephemeral_ports = [32768, 60999]
+
+[guest]
+admin_user = "wsbadmin"
+user = "user"
+ssh_port = 22
+rdp_port = 3389
+sandbox_dir = 'C:\Sandbox'
+worker_dir = 'C:\ProgramData\WinSandbox'
+# Windows time zone ID (tzutil /l), used by unattended setup.
+timezone = "UTC"
+
+[transfer]
+# Host-side directories that file transfers are confined to (relative to the project root).
+upload_dir = "artifacts/transfer/upload"
+download_dir = "artifacts/transfer/download"
+# Guest-side root that uploads and downloads are confined to.
+guest_root = 'C:\Sandbox'
+max_bytes = 268435456
+
+[secrets]
+# secret-tool attributes: service=windows-sandbox account=<user>
+service = "windows-sandbox"
+ssh_key = "~/.ssh/windows-sandbox_ed25519"
+
+# Optional webcam passthrough (winvm camera on|off). Without this section the
+# camera commands report "no [camera] section in config".
+# The camera is attached only on request, as a live, non-persistent libvirt USB
+# hostdev: every fresh VM start begins with it detached.
+# Find the IDs with lsusb. In a line such as
+#   Bus 003 Device 003: ID 1234:abcd Example Corp HD WebCam
+# the vendor is 0x1234 and the product is 0xabcd.
+# [camera]
+# vendor = "0x1234"
+# product = "0xabcd"
+# name = "Example Corp HD WebCam"

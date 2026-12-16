@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "windows-sandbox"
+version = "1.0.0"
+description = "Host-side automation toolkit for an isolated Windows 11 VM on libvirt/KVM"
+requires-python = ">=3.12"
+# libvirt-python comes from the distribution (python3-libvirt); the venv uses
+# --system-site-packages. No other runtime dependencies.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "pycdlib"]
+
+[project.scripts]
+winvm = "windows_sandbox.cli:main"
+winvm-mcp = "windows_sandbox.mcp_server:main"
+winvm-gui = "windows_sandbox.gui_app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
